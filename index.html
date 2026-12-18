@@ -2,13 +2,31 @@
 <html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Gurushree Hi-Tech Multi Speciality Hospital | Chandra Layout, Bengaluru</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- STICKY MOBILE BOTTOM ACTION DOCK -->
+  <nav aria-label="Quick mobile actions" class="lg:hidden fixed bottom-0 inset-x-0 z-40 mobile-dock border-t border-slate-200/90 shadow-[0_-8px_30px_rgba(4,35,33,0.12)] px-3 pt-2.5">
+    <div class="grid grid-cols-3 gap-2 max-w-md mx-auto">
+      <a href="tel:08023392641" class="flex flex-col items-center justify-center gap-0.5 py-2 rounded-2xl bg-sand border border-slate-200 text-brand-900 font-bold text-[11px] active:scale-95 transition">
+        <i data-lucide="phone-call" class="w-4 h-4 text-brand-700"></i>
+        <span>Call 24×7</span>
+      </a>
+      <button id="dock-emergency-btn" class="flex flex-col items-center justify-center gap-0.5 py-2 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-[11px] active:scale-95 transition cursor-pointer">
+        <i data-lucide="ambulance" class="w-4 h-4"></i>
+        <span>Emergency</span>
+      </button>
+      <button id="dock-book-btn" class="flex flex-col items-center justify-center gap-0.5 py-2 rounded-2xl bg-gradient-to-r from-brand-800 to-teal-600 text-white font-bold text-[11px] shadow-md active:scale-95 transition cursor-pointer">
+        <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+        <span>Book OPD</span>
+      </button>
+    </div>
+  </nav>
+
   <script>
     tailwind.config = {
       theme: {
@@ -100,13 +118,26 @@
       border-color: #0B4F4A;
       box-shadow: 0 4px 12px rgba(11, 79, 74, 0.25);
     }
+    html, body { overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
+    button, a { touch-action: manipulation; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .mobile-dock {
+      padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    @media (max-width: 640px) {
+      input, select, textarea { font-size: 16px !important; }
+    }
   </style>
 </head>
-<body class="bg-sand text-slate-800 font-sans antialiased selection:bg-brand-100 selection:text-brand-900">
+<body class="bg-sand text-slate-800 font-sans antialiased selection:bg-brand-100 selection:text-brand-900 pb-20 lg:pb-0">
   <div id="scroll-progress" class="scroll-progress"></div>
 
   <!-- Top Utility Bar -->
-  <div class="bg-brand-950 text-teal-100 text-xs py-2 px-4 border-b border-white/10">
+  <div class="bg-brand-950 text-teal-100 text-[11px] sm:text-xs py-1.5 sm:py-2 px-3 sm:px-4 border-b border-white/10">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-4">
         <span class="inline-flex items-center gap-2 font-semibold text-white">
@@ -163,9 +194,10 @@
           <i data-lucide="ambulance" class="w-3.5 h-3.5"></i>
           Emergency
         </button>
-        <button id="nav-book-btn" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-brand-800 to-brand-600 text-white hover:from-brand-700 hover:to-brand-500 text-sm font-bold shadow-glow transition cursor-pointer">
-          <i data-lucide="calendar-plus" class="w-4 h-4"></i>
-          <span>Book Appointment</span>
+        <button id="nav-book-btn" class="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full bg-gradient-to-r from-brand-800 to-brand-600 text-white hover:from-brand-700 hover:to-brand-500 text-xs sm:text-sm font-bold shadow-glow transition cursor-pointer whitespace-nowrap">
+          <i data-lucide="calendar-plus" class="w-4 h-4 shrink-0"></i>
+          <span class="sm:hidden">Book</span>
+          <span class="hidden sm:inline">Book Appointment</span>
         </button>
         <button id="mobile-menu-btn" aria-label="Toggle navigation menu" class="lg:hidden p-2 rounded-xl text-slate-700 hover:bg-slate-200/70 transition">
           <i data-lucide="menu" class="w-5 h-5"></i>
@@ -193,7 +225,7 @@
          class="absolute inset-0 w-full h-full object-cover object-center scale-[1.02]" />
     <div class="hero-scrim absolute inset-0"></div>
 
-    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-10 lg:pt-20 lg:pb-14 w-full flex-1 flex items-center">
+    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-8 sm:pt-14 sm:pb-10 lg:pt-20 lg:pb-14 w-full flex-1 flex items-center">
       <div class="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center w-full">
         <!-- Left Copy -->
         <div class="lg:col-span-7 text-white animate-fade-up">
@@ -211,7 +243,7 @@
             <span class="text-xs text-amber-200 hidden sm:inline font-semibold group-hover:underline">· 4.6 (2,198+ Google Reviews) ↗</span>
           </a>
 
-          <h1 class="font-serif text-4xl sm:text-6xl lg:text-[4.25rem] font-bold leading-[1.04] tracking-tight mb-6 drop-shadow-sm">
+          <h1 class="font-serif text-[2.35rem] sm:text-6xl lg:text-[4.25rem] font-bold leading-[1.06] tracking-tight mb-4 sm:mb-6 drop-shadow-sm">
             Compassionate Care.<br />
             <span class="italic font-semibold text-teal-200">Hi-Tech</span> Precision.
           </h1>
@@ -221,17 +253,17 @@
           </p>
 
           <!-- Metric Strip -->
-          <div class="inline-grid grid-cols-3 gap-6 sm:gap-10 px-6 py-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20">
+          <div class="grid sm:inline-grid grid-cols-3 gap-3 sm:gap-10 px-4 sm:px-6 py-3.5 sm:py-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 w-full sm:w-auto text-center sm:text-left">
             <div>
               <div class="font-serif text-2xl sm:text-3xl font-bold text-white leading-none">4.6<span class="text-amber-400 text-xl ml-0.5">★</span></div>
               <div class="text-[11px] font-medium text-teal-100/85 mt-1">2,198+ Reviews</div>
             </div>
-            <div class="border-l border-white/20 pl-6 sm:pl-10">
-              <div class="font-serif text-2xl sm:text-3xl font-bold text-white leading-none">24×7</div>
+            <div class="border-l border-white/20 pl-3 sm:pl-10">
+              <div class="font-serif text-xl sm:text-3xl font-bold text-white leading-none">24×7</div>
               <div class="text-[11px] font-medium text-teal-100/85 mt-1">Emergency &amp; ICU</div>
             </div>
-            <div class="border-l border-white/20 pl-6 sm:pl-10">
-              <div class="font-serif text-2xl sm:text-3xl font-bold text-white leading-none">25+</div>
+            <div class="border-l border-white/20 pl-3 sm:pl-10">
+              <div class="font-serif text-xl sm:text-3xl font-bold text-white leading-none">25+</div>
               <div class="text-[11px] font-medium text-teal-100/85 mt-1">Specialities</div>
             </div>
           </div>
@@ -239,7 +271,7 @@
 
         <!-- Right: ELEVATED BIG "BOOK APPOINTMENT" HERO TILE -->
         <div class="lg:col-span-5 animate-fade-up" style="animation-delay: 0.12s;">
-          <div class="bg-white/95 backdrop-blur-xl rounded-[2rem] p-6 sm:p-8 shadow-tile border border-white relative overflow-hidden">
+          <div class="bg-white/95 backdrop-blur-xl rounded-3xl sm:rounded-[2rem] p-5 sm:p-8 shadow-tile border border-white relative overflow-hidden">
             <div class="absolute top-0 inset-x-0 h-2 bg-gradient-to-r from-brand-800 via-teal-400 to-amber-400"></div>
 
             <div class="flex items-start justify-between gap-3 mb-5">
@@ -367,11 +399,11 @@
           <h2 class="font-serif text-3xl sm:text-5xl font-bold text-slate-900 mt-3">Medical Departments</h2>
           <p class="text-slate-600 mt-2.5 max-w-2xl text-base">Comprehensive multi-speciality diagnosis, minimally invasive surgery, and dedicated 24×7 critical care across Vijayanagar and Chandra Layout.</p>
         </div>
-        <div id="dept-filters" class="flex flex-wrap gap-2">
-          <button data-cat="all" class="dept-filter-btn px-4 py-2 rounded-full text-xs font-bold bg-brand-800 text-white shadow-sm transition cursor-pointer">All</button>
-          <button data-cat="women" class="dept-filter-btn px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-brand-600 transition cursor-pointer">Women &amp; Child</button>
-          <button data-cat="surgical" class="dept-filter-btn px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-brand-600 transition cursor-pointer">Surgical &amp; Critical</button>
-          <button data-cat="medicine" class="dept-filter-btn px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-brand-600 transition cursor-pointer">Medicine &amp; Specialty</button>
+        <div id="dept-filters" class="flex flex-nowrap sm:flex-wrap gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0">
+          <button data-cat="all" class="dept-filter-btn shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-full text-xs font-bold bg-brand-800 text-white shadow-sm transition cursor-pointer">All</button>
+          <button data-cat="women" class="dept-filter-btn shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-brand-600 transition cursor-pointer">Women &amp; Child</button>
+          <button data-cat="surgical" class="dept-filter-btn shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-brand-600 transition cursor-pointer">Surgical &amp; Critical</button>
+          <button data-cat="medicine" class="dept-filter-btn shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-brand-600 transition cursor-pointer">Medicine &amp; Specialty</button>
         </div>
       </div>
 
@@ -418,11 +450,11 @@
           <h2 class="font-serif text-3xl sm:text-5xl font-bold text-slate-900 mt-3">Hospital &amp; Patient Rooms</h2>
           <p class="text-slate-600 mt-2.5 max-w-2xl text-base">Step inside our serene private suites, maternity rooms, spotless deluxe wards, ICU bays, diagnostics, and modular theatres.</p>
         </div>
-        <div id="gallery-filters" class="flex flex-wrap gap-2">
-          <button data-gcat="all" class="gallery-filter-btn px-4 py-2 rounded-full text-xs font-bold bg-brand-800 text-white shadow-sm transition cursor-pointer">All Photos (8)</button>
-          <button data-gcat="hospital" class="gallery-filter-btn px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-brand-600 transition cursor-pointer">Exterior &amp; Lobby</button>
-          <button data-gcat="suites" class="gallery-filter-btn px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-brand-600 transition cursor-pointer">Private &amp; Maternity</button>
-          <button data-gcat="care" class="gallery-filter-btn px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-brand-600 transition cursor-pointer">Critical &amp; Diagnostics</button>
+        <div id="gallery-filters" class="flex flex-nowrap sm:flex-wrap gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0">
+          <button data-gcat="all" class="gallery-filter-btn shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-full text-xs font-bold bg-brand-800 text-white shadow-sm transition cursor-pointer">All Photos (8)</button>
+          <button data-gcat="hospital" class="gallery-filter-btn shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-brand-600 transition cursor-pointer">Exterior &amp; Lobby</button>
+          <button data-gcat="suites" class="gallery-filter-btn shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-brand-600 transition cursor-pointer">Private &amp; Maternity</button>
+          <button data-gcat="care" class="gallery-filter-btn shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-brand-600 transition cursor-pointer">Critical &amp; Diagnostics</button>
         </div>
       </div>
 
@@ -681,8 +713,8 @@
   </footer>
 
   <!-- APPOINTMENT BOOKING MODAL -->
-  <div id="booking-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
-    <div class="bg-white rounded-3xl max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 relative">
+  <div id="booking-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 relative">
       <div class="sticky top-0 bg-white/95 backdrop-blur-sm px-6 py-5 border-b border-slate-100 flex items-center justify-between z-10">
         <div>
           <h3 class="font-serif text-2xl font-bold text-slate-900">Book Appointment</h3>
@@ -772,8 +804,8 @@
   </div>
 
   <!-- EMERGENCY MODAL -->
-  <div id="emergency-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-rose-200 relative">
+  <div id="emergency-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 pb-8 sm:pb-6 shadow-2xl border border-rose-200 relative">
       <button id="close-emergency-modal" aria-label="Close emergency modal" class="absolute top-4 right-4 p-2 rounded-full text-slate-500 hover:bg-slate-100">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
@@ -821,7 +853,7 @@
   </div>
 
   <!-- TOAST -->
-  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] bg-brand-950 text-white text-sm font-semibold px-5 py-3 rounded-full shadow-2xl border border-white/15 flex items-center gap-2">
+  <div id="toast" class="hidden fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-2rem)] max-w-sm justify-center bg-brand-950 text-white text-sm font-semibold px-5 py-3 rounded-full shadow-2xl border border-white/15 flex items-center gap-2">
     <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
     <span id="toast-text"></span>
   </div>
@@ -935,9 +967,9 @@
     document.querySelectorAll('.dept-filter-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.dept-filter-btn').forEach(b => {
-          b.className = 'dept-filter-btn px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-brand-600 transition cursor-pointer';
+          b.className = 'dept-filter-btn shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-brand-600 transition cursor-pointer';
         });
-        btn.className = 'dept-filter-btn px-4 py-2 rounded-full text-xs font-bold bg-brand-800 text-white shadow-sm transition cursor-pointer';
+        btn.className = 'dept-filter-btn shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-full text-xs font-bold bg-brand-800 text-white shadow-sm transition cursor-pointer';
         renderDepartments(btn.dataset.cat);
       });
     });
@@ -1021,8 +1053,8 @@
       const grid = document.getElementById('gallery-grid');
       const isBento = cat === 'all';
       grid.className = isBento
-        ? 'grid sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:auto-rows-[220px]'
-        : 'grid sm:grid-cols-2 lg:grid-cols-3 gap-5';
+        ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:auto-rows-[220px]'
+        : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5';
       grid.innerHTML = currentGalleryList.map((item, idx) => `
         <button data-lb-idx="${idx}" class="img-zoom relative rounded-3xl overflow-hidden shadow-card group cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-brand-600 ${isBento ? item.span : 'aspect-[4/3]'}">
           <img src="${item.src}" alt="${item.title}" class="w-full h-full object-cover min-h-[220px]" />
@@ -1044,9 +1076,9 @@
     document.querySelectorAll('.gallery-filter-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.gallery-filter-btn').forEach(b => {
-          b.className = 'gallery-filter-btn px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-brand-600 transition cursor-pointer';
+          b.className = 'gallery-filter-btn shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-brand-600 transition cursor-pointer';
         });
-        btn.className = 'gallery-filter-btn px-4 py-2 rounded-full text-xs font-bold bg-brand-800 text-white shadow-sm transition cursor-pointer';
+        btn.className = 'gallery-filter-btn shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-full text-xs font-bold bg-brand-800 text-white shadow-sm transition cursor-pointer';
         renderGallery(btn.dataset.gcat);
       });
     });
@@ -1089,6 +1121,7 @@
     function closeBookingModal() { bookingModal.classList.add('hidden'); }
 
     document.getElementById('nav-book-btn').addEventListener('click', () => openBookingModal());
+    document.getElementById('dock-book-btn').addEventListener('click', () => openBookingModal());
     document.getElementById('reviews-book-btn').addEventListener('click', () => openBookingModal());
     document.getElementById('footer-book-btn').addEventListener('click', () => openBookingModal());
     document.getElementById('close-booking-modal').addEventListener('click', closeBookingModal);
@@ -1139,6 +1172,7 @@
     // ---- EMERGENCY MODAL & MOBILE MENU ----
     const emModal = document.getElementById('emergency-modal');
     document.getElementById('open-emergency-btn').addEventListener('click', () => emModal.classList.remove('hidden'));
+    document.getElementById('dock-emergency-btn').addEventListener('click', () => emModal.classList.remove('hidden'));
     document.getElementById('mobile-emergency-btn').addEventListener('click', () => {
       document.getElementById('mobile-menu').classList.add('hidden');
       emModal.classList.remove('hidden');
