@@ -8,7 +8,7 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <!-- STICKY MOBILE BOTTOM ACTION DOCK -->
   <nav aria-label="Quick mobile actions" class="lg:hidden fixed bottom-0 inset-x-0 z-40 mobile-dock border-t border-slate-200/90 shadow-[0_-8px_30px_rgba(4,35,33,0.12)] px-3 pt-2.5">
     <div class="grid grid-cols-3 gap-2 max-w-md mx-auto">
@@ -49,8 +49,8 @@
             gold: '#D97706',
           },
           fontFamily: {
-            serif: ['"Playfair Display"', 'Georgia', 'Cambria', 'serif'],
-            sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            serif: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
           },
           boxShadow: {
             'tile': '0 32px 70px -15px rgba(4, 35, 33, 0.55), 0 0 0 1px rgba(255,255,255,0.2)',
@@ -118,7 +118,9 @@
       border-color: #0B4F4A;
       box-shadow: 0 4px 12px rgba(11, 79, 74, 0.25);
     }
-    html, body { overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
+    html, body { overflow-x: hidden; -webkit-tap-highlight-color: transparent; font-feature-settings: "cv02", "cv03", "cv04", "cv11"; }
+    h1, h2, h3, h4, .font-serif { font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; letter-spacing: -0.025em; }
+    .tabular-nums, a[href^="tel:"], #confirm-ref { font-variant-numeric: tabular-nums; }
     button, a { touch-action: manipulation; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -176,7 +178,7 @@
           </svg>
         </div>
         <div class="leading-tight">
-          <span class="block font-serif font-bold text-brand-950 text-xl tracking-tight">Gurushree</span>
+          <span class="block font-sans font-extrabold text-brand-950 text-lg tracking-[-0.02em]">Gurushree</span>
           <span class="block text-[10px] font-bold uppercase tracking-[0.16em] text-brand-600">Hi-Tech Multi Speciality</span>
         </div>
       </a>
@@ -243,9 +245,9 @@
             <span class="text-xs text-amber-200 hidden sm:inline font-semibold group-hover:underline">· 4.6 (2,198+ Google Reviews) ↗</span>
           </a>
 
-          <h1 class="font-serif text-[2.35rem] sm:text-6xl lg:text-[4.25rem] font-bold leading-[1.06] tracking-tight mb-4 sm:mb-6 drop-shadow-sm">
+          <h1 class="font-serif text-[2.25rem] sm:text-5xl lg:text-[3.85rem] font-extrabold leading-[1.08] tracking-[-0.03em] mb-4 sm:mb-6 drop-shadow-sm">
             Compassionate Care.<br />
-            <span class="italic font-semibold text-teal-200">Hi-Tech</span> Precision.
+            <span class="font-extrabold text-teal-300">Hi-Tech</span> Precision.
           </h1>
 
           <p class="text-base sm:text-lg text-teal-50/90 max-w-xl leading-relaxed mb-9 font-normal">
