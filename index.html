@@ -953,8 +953,8 @@
   <script>
     // ── SUPABASE CONFIGURATION (Replace with your Project URL & anon public key) ──
     // NEVER paste the service_role / secret key here. Only the public anon key.
-    const SUPABASE_URL = 'https://ksstfhizdgmdjosdptbp.supabase.co/rest/v1/';
-    const SUPABASE_ANON_KEY = 'sb_publishable_rhgwoa8lWOvfY6ZeeH4h6Q_DylQXWNF';
+    const SUPABASE_URL = 'https://ksstfhizdgmdjosdptbp.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_rhgwoa81WOvfY6ZeeH4h6Q_DylQXWNF';
     const SUPABASE_LIVE = Boolean(
       window.supabase &&
       SUPABASE_URL.startsWith('https://') &&
@@ -1572,7 +1572,7 @@
 
       if (SUPABASE_LIVE) {
         try {
-          const { data, error } = await sb.from('bookings').insert({
+          const { error } = await sb.from('bookings').insert({
             dept_id: dept.id,
             dept_name: dept.name,
             doctor_id: doc.id,
@@ -1585,16 +1585,33 @@
             age: cleanAge,
             phone: cleanPhone,
             status: 'Confirmed',
-          }).select().single();
+          });
           if (error) {
             if (error.code === '23505') {
               showToast('That slot was just booked. Pick another time.');
             } else {
-              showToast('Booking failed. Please check connection or call reception.');
+              showToast(`Booking failed: ${error.message}`);
             }
             return null;
           }
-          const booking = mapDbRowToBooking(data);
+          const booking = {
+            id: 'GSH-' + Math.floor(1000 + Math.random() * 9000),
+            deptId: dept.id,
+            deptName: dept.name,
+            doctorId: doc.id,
+            doctorName: doc.name,
+            fee: doc.fee ? `~₹${doc.fee}` : 'At desk',
+            date,
+            slot,
+            visitType: visitType || 'In-Person OPD',
+            visitCategory: visitCategory || 'Routine Consultation',
+            name: cleanName,
+            age: cleanAge != null ? String(cleanAge) : '',
+            phone: cleanPhone,
+            consentAt: consent ? new Date().toISOString() : '',
+            status: 'Confirmed',
+            createdAt: new Date().toISOString(),
+          };
           state.bookings.unshift(booking);
           state.lastSubmitAt = Date.now();
           updateNavBadge();
