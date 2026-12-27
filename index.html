@@ -7,6 +7,7 @@
   <meta name="description" content="24×7 Multi Speciality Hospital in Chandra Layout, Vijayanagar, Bengaluru. Book OPD appointments, explore departments, specialists, diagnostics, and emergency care." />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -725,13 +726,13 @@
         </div>
 
         <form id="reception-login-form" class="p-6 max-w-md w-full mx-auto space-y-4">
-          <div class="rounded-xl bg-amber-50 border border-amber-200/80 p-3 text-xs text-amber-900 leading-relaxed">
-            <strong>Preview Auth Notice:</strong> Uses SHA-256 verification inside the browser for demo review. Replace with server-side RBAC/JWT login before storing real patient data.
+          <div id="rec-auth-notice" class="rounded-xl bg-amber-50 border border-amber-200/80 p-3 text-xs text-amber-900 leading-relaxed">
+            <strong>Setup Mode:</strong> Paste your <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code> at the top of the script to enable live database &amp; staff login. Running local preview until then.
           </div>
 
           <div>
-            <label for="staff-id" class="block text-xs font-semibold text-slate-700 mb-1.5">Staff ID</label>
-            <input type="text" id="staff-id" required maxlength="32" autocomplete="username" placeholder="e.g. desk01" class="w-full h-11 px-3 rounded-xl border border-slate-200 bg-slate-50/70 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600" />
+            <label for="staff-id" id="staff-id-label" class="block text-xs font-semibold text-slate-700 mb-1.5">Staff Email / ID</label>
+            <input type="text" id="staff-id" required maxlength="100" autocomplete="username" placeholder="staff@gurushreehospital.com" class="w-full h-11 px-3 rounded-xl border border-slate-200 bg-slate-50/70 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600" />
           </div>
 
           <div>
@@ -745,8 +746,8 @@
             <i data-lucide="log-in" class="w-4 h-4"></i> Sign In to Reception Desk
           </button>
 
-          <div class="text-center text-[11px] text-slate-500 pt-1">
-            Demo credentials: <span class="font-mono font-semibold text-ink">desk01</span> / <span class="font-mono font-semibold text-ink">GSH@2026</span> · Auto-locks after 15 min idle
+          <div id="rec-demo-hint" class="text-center text-[11px] text-slate-500 pt-1">
+            Preview login: <span class="font-mono font-semibold text-ink">desk01</span> / <span class="font-mono font-semibold text-ink">GSH@2026</span> · Auto-locks after 15 min idle
           </div>
         </form>
       </div>
@@ -950,6 +951,19 @@
   </div>
 
   <script>
+    // ── SUPABASE CONFIGURATION (Replace with your Project URL & anon public key) ──
+    // NEVER paste the service_role / secret key here. Only the public anon key.
+    const SUPABASE_URL = 'https://YOUR_PROJECT.supabase.co';
+    const SUPABASE_ANON_KEY = 'YOUR_ANON_PUBLIC_KEY';
+    const SUPABASE_LIVE = Boolean(
+      window.supabase &&
+      SUPABASE_URL.startsWith('https://') &&
+      !SUPABASE_URL.includes('YOUR_PROJECT') &&
+      SUPABASE_ANON_KEY &&
+      !SUPABASE_ANON_KEY.includes('YOUR_ANON_PUBLIC_KEY')
+    );
+    const sb = SUPABASE_LIVE ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
     // ── Verified Data Inventory (Gurushree Hi-Tech Multi Speciality Hospital) ──
     const DEPARTMENTS = [
       { id: 'gynaecology', name: 'Gynaecology & Maternity', short: 'Maternity', icon: 'baby', note: 'Prenatal, high-risk pregnancy & delivery care' },
@@ -1161,15 +1175,76 @@
       }
     }
 
-    function logAudit(action, detail) {
-      state.auditLog.unshift({
+    async function logAudit(action, detail) {
+      const entry = {
         ts: new Date().toLocaleTimeString('en-IN', { hour12: true }),
         actor: state.staffUser || 'patient',
         action,
         detail,
-      });
+      };
+      state.auditLog.unshift(entry);
       if (state.auditLog.length > 100) state.auditLog.length = 100;
       saveAudit();
+      if (SUPABASE_LIVE && state.staffUser) {
+        try {
+          await sb.from('audit_logs').insert({
+            actor_email: state.staffUser,
+            action,
+            detail,
+          });
+        } catch (err) {
+          // Non-blocking audit log failure
+        }
+      }
+    }
+
+    function mapDbRowToBooking(r) {
+      const doc = DOCTORS.find((d) => d.id === r.doctor_id);
+      return {
+        dbId: r.id,
+        id: r.token_id,
+        deptId: r.dept_id,
+        deptName: r.dept_name,
+        doctorId: r.doctor_id,
+        doctorName: r.doctor_name,
+        fee: doc && doc.fee ? `~₹${doc.fee}` : 'At desk',
+        date: r.appt_date,
+        slot: r.slot,
+        visitType: r.visit_type,
+        visitCategory: r.visit_category,
+        name: r.patient_name,
+        age: r.age != null ? String(r.age) : '',
+        phone: r.phone,
+        consentAt: r.consent_at || '',
+        status: r.status,
+        createdAt: r.created_at,
+      };
+    }
+
+    async function fetchLiveBookingsAndAudit() {
+      if (!SUPABASE_LIVE || !state.staffUser) return;
+      try {
+        const [{ data: bRows, error: bErr }, { data: aRows }] = await Promise.all([
+          sb.from('bookings').select('*').order('created_at', { ascending: false }).limit(200),
+          sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(100),
+        ]);
+        if (!bErr && Array.isArray(bRows)) {
+          state.bookings = bRows.map(mapDbRowToBooking);
+          updateNavBadge();
+          renderReceptionDesk();
+        }
+        if (Array.isArray(aRows)) {
+          state.auditLog = aRows.map((a) => ({
+            ts: new Date(a.created_at).toLocaleTimeString('en-IN', { hour12: true }),
+            actor: a.actor_email,
+            action: a.action,
+            detail: a.detail,
+          }));
+          renderAuditLog();
+        }
+      } catch (err) {
+        showToast('Could not refresh live queue.');
+      }
     }
 
     async function sha256Hex(str) {
@@ -1484,20 +1559,62 @@
       });
     }
 
-    function createBooking({ deptId, doctorId, date, slot, visitType, visitCategory, name, age, phone, consent }) {
+    async function createBooking({ deptId, doctorId, date, slot, visitType, visitCategory, name, age, phone, consent }) {
       if (!slot) {
         showToast('Please select an available time slot.');
         return null;
       }
+      const dept = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
+      const doc = DOCTORS.find((d) => d.id === doctorId) || DOCTORS[0];
+      const cleanName = name.trim().replace(/\s+/g, ' ');
+      const cleanPhone = String(phone || '').replace(/[\s\-()]/g, '').replace(/^\+?91/, '');
+      const cleanAge = age !== '' && age !== null && age !== undefined ? Number(age) : null;
+
+      if (SUPABASE_LIVE) {
+        try {
+          const { data, error } = await sb.from('bookings').insert({
+            dept_id: dept.id,
+            dept_name: dept.name,
+            doctor_id: doc.id,
+            doctor_name: doc.name,
+            appt_date: date,
+            slot,
+            visit_type: visitType || 'In-Person OPD',
+            visit_category: visitCategory || 'Routine Consultation',
+            patient_name: cleanName,
+            age: cleanAge,
+            phone: cleanPhone,
+            status: 'Confirmed',
+          }).select().single();
+          if (error) {
+            if (error.code === '23505') {
+              showToast('That slot was just booked. Pick another time.');
+            } else {
+              showToast('Booking failed. Please check connection or call reception.');
+            }
+            return null;
+          }
+          const booking = mapDbRowToBooking(data);
+          state.bookings.unshift(booking);
+          state.lastSubmitAt = Date.now();
+          updateNavBadge();
+          syncHeroSlots();
+          syncModalSlots();
+          renderMyBookings();
+          if (state.staffUser) renderReceptionDesk();
+          return booking;
+        } catch (err) {
+          showToast('Network error submitting booking.');
+          return null;
+        }
+      }
+
       if (isSlotBooked(doctorId, date, slot)) {
         showToast('That slot was just booked. Pick another time.');
         return null;
       }
-      const dept = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
-      const doc = DOCTORS.find((d) => d.id === doctorId) || DOCTORS[0];
       const existingNums = state.bookings.map((b) => Number(String(b.id).replace('GSH-', '')) || 1000);
       const tokenNum = existingNums.length ? Math.max(...existingNums) + 1 : 1001;
-      const cleanPhone = String(phone || '').replace(/[\s\-()]/g, '').replace(/^\+?91/, '');
       const booking = {
         id: `GSH-${tokenNum}`,
         deptId: dept.id,
@@ -1509,8 +1626,8 @@
         slot,
         visitType: visitType || 'In-Person OPD',
         visitCategory: visitCategory || 'Routine Consultation',
-        name: name.trim().replace(/\s+/g, ' '),
-        age: age ? String(age).trim() : '',
+        name: cleanName,
+        age: cleanAge != null ? String(cleanAge) : '',
         phone: cleanPhone,
         consentAt: consent ? new Date().toISOString() : '',
         status: 'Confirmed',
@@ -1772,7 +1889,10 @@
       document.getElementById(id).classList.remove('hidden');
       document.body.style.overflow = 'hidden';
       if (id === 'bookings-modal') renderMyBookings();
-      if (id === 'reception-modal') syncReceptionAuthView();
+      if (id === 'reception-modal') {
+        syncReceptionAuthView();
+        if (SUPABASE_LIVE && state.staffUser) fetchLiveBookingsAndAudit();
+      }
       if (window.lucide) lucide.createIcons();
     }
 
@@ -1831,6 +1951,24 @@
       syncHeroSlots();
       syncModalSlots();
       updateNavBadge();
+      if (SUPABASE_LIVE) {
+        const notice = document.getElementById('rec-auth-notice');
+        const demoHint = document.getElementById('rec-demo-hint');
+        const sampleBtn = document.getElementById('load-demo-btn');
+        const idLabel = document.getElementById('staff-id-label');
+        if (notice) notice.className = 'rounded-xl bg-teal-50 border border-teal-200 p-3 text-xs text-teal-900 leading-relaxed';
+        if (notice) notice.innerHTML = '<strong>Live Security Active:</strong> Connected to Supabase Auth &amp; encrypted PostgreSQL with Row Level Security.';
+        if (demoHint) demoHint.classList.add('hidden');
+        if (sampleBtn) sampleBtn.classList.add('hidden');
+        if (idLabel) idLabel.textContent = 'Staff Email';
+        sb.auth.getSession().then(({ data }) => {
+          if (data && data.session && data.session.user) {
+            state.staffUser = data.session.user.email || 'staff';
+            state.lastIdleReset = Date.now();
+            fetchLiveBookingsAndAudit();
+          }
+        }).catch(() => {});
+      }
       if (window.lucide) lucide.createIcons();
 
       // Mobile menu toggle
@@ -1858,7 +1996,7 @@
       mDate.addEventListener('change', syncModalSlots);
 
       // Form submissions with strict DPDP & input validation
-      document.getElementById('hero-book-form').addEventListener('submit', (e) => {
+      document.getElementById('hero-book-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const payload = {
           name: document.getElementById('hero-name').value,
@@ -1870,7 +2008,7 @@
         const err = validateBookingInput(payload);
         showFormError('hero-form-error', err);
         if (err) return;
-        const booking = createBooking({
+        const booking = await createBooking({
           deptId: heroDept.value,
           doctorId: heroDoctor.value,
           date: heroDate.value,
@@ -1889,7 +2027,7 @@
         }
       });
 
-      document.getElementById('modal-book-form').addEventListener('submit', (e) => {
+      document.getElementById('modal-book-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const payload = {
           name: document.getElementById('m-name').value,
@@ -1901,7 +2039,7 @@
         const err = validateBookingInput(payload);
         showFormError('m-form-error', err);
         if (err) return;
-        const booking = createBooking({
+        const booking = await createBooking({
           deptId: mDept.value,
           doctorId: mDoctor.value,
           date: mDate.value,
@@ -1931,6 +2069,32 @@
         }
         const staffId = document.getElementById('staff-id').value.trim().toLowerCase();
         const pass = document.getElementById('staff-pass').value;
+
+        if (SUPABASE_LIVE) {
+          const { data, error } = await sb.auth.signInWithPassword({ email: staffId, password: pass });
+          if (!error && data && data.user) {
+            state.staffUser = data.user.email || staffId;
+            state.failedLogins = 0;
+            state.lastIdleReset = Date.now();
+            showFormError('rec-login-error', '');
+            document.getElementById('staff-pass').value = '';
+            await logAudit('SIGN_IN', 'Supabase staff login');
+            await fetchLiveBookingsAndAudit();
+            syncReceptionAuthView();
+            showToast(`Signed in as ${state.staffUser}`);
+            return;
+          }
+          state.failedLogins++;
+          if (state.failedLogins >= MAX_LOGIN_ATTEMPTS) {
+            state.lockoutUntil = Date.now() + LOCKOUT_MS;
+            state.failedLogins = 0;
+            showFormError('rec-login-error', 'Too many failed attempts. Locked for 30 seconds.');
+          } else {
+            showFormError('rec-login-error', error ? error.message : 'Invalid email or password.');
+          }
+          return;
+        }
+
         const expected = DEMO_STAFF_HASH[staffId];
         const digest = await sha256Hex(`${staffId}:${pass}`);
         if (expected && digest === expected) {
@@ -2024,6 +2188,21 @@
         const delBtn = e.target.closest('[data-delete-booking]');
         if (delBtn) {
           const id = delBtn.getAttribute('data-delete-booking');
+          const target = state.bookings.find((item) => item.id === id);
+          if (SUPABASE_LIVE && target && target.dbId) {
+            sb.from('bookings').delete().eq('id', target.dbId).then(({ error }) => {
+              if (error) {
+                showToast('Delete failed. Check staff permissions.');
+                return;
+              }
+              state.bookings = state.bookings.filter((item) => item.id !== id);
+              logAudit('ERASE_RECORD', `${id} deleted per DPDP request`);
+              updateNavBadge();
+              renderReceptionDesk();
+              showToast(`Record ${id} permanently erased.`);
+            });
+            return;
+          }
           state.bookings = state.bookings.filter((item) => item.id !== id);
           saveBookings();
           logAudit('ERASE_RECORD', `${id} deleted per DPDP request`);
@@ -2042,29 +2221,41 @@
       });
 
       // Reception status change delegation
-      document.getElementById('reception-tbody').addEventListener('change', (e) => {
+      document.getElementById('reception-tbody').addEventListener('change', async (e) => {
         const sel = e.target.closest('[data-rec-status]');
         if (!sel) return;
         const id = sel.getAttribute('data-rec-status');
+        const nextStatus = sel.value;
         const b = state.bookings.find((item) => item.id === id);
-        if (b) {
-          b.status = sel.value;
-          state.lastIdleReset = Date.now();
-          saveBookings();
-          logAudit('STATUS_UPDATE', `${id} -> ${sel.value}`);
-          updateNavBadge();
-          syncHeroSlots();
-          syncModalSlots();
-          renderReceptionDesk();
-          showToast(`${id} updated to ${sel.value}.`);
+        if (!b) return;
+        if (SUPABASE_LIVE && b.dbId) {
+          const { error } = await sb.from('bookings').update({ status: nextStatus }).eq('id', b.dbId);
+          if (error) {
+            showToast('Update failed. Check staff permissions.');
+            renderReceptionDesk();
+            return;
+          }
         }
+        b.status = nextStatus;
+        state.lastIdleReset = Date.now();
+        saveBookings();
+        logAudit('STATUS_UPDATE', `${id} -> ${nextStatus}`);
+        updateNavBadge();
+        syncHeroSlots();
+        syncModalSlots();
+        renderReceptionDesk();
+        showToast(`${id} updated to ${nextStatus}.`);
       });
 
       // Reception tab, lock & DPDP erase controls
       document.getElementById('rec-tab-queue').addEventListener('click', () => switchRecTab('queue'));
       document.getElementById('rec-tab-audit').addEventListener('click', () => switchRecTab('audit'));
-      document.getElementById('rec-logout-btn').addEventListener('click', () => {
-        logAudit('SIGN_OUT', 'Reception desk locked manually');
+      document.getElementById('rec-logout-btn').addEventListener('click', async () => {
+        await logAudit('SIGN_OUT', 'Reception desk locked manually');
+        if (SUPABASE_LIVE) {
+          try { await sb.auth.signOut(); } catch (err) {}
+          state.bookings = [];
+        }
         state.staffUser = null;
         syncReceptionAuthView();
         showToast('Reception Desk locked.');
