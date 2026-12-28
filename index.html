@@ -1240,6 +1240,7 @@
     let state = {
       bookings: loadSessionJSON(STORAGE_KEY, []),
       staffBookings: [],
+      takenSlotsCache: {},
       auditLog: loadSessionJSON(AUDIT_KEY, []),
       staffUser: null,
       failedLogins: 0,
@@ -1613,7 +1614,37 @@
       labelEl.textContent = doc && doc.fee ? `Indicative fee ~₹${doc.fee} (pay at desk)` : 'Consult fee confirmed at desk';
     }
 
+    async function fetchTakenSlots(doctorId, date, force = false) {
+      if (!SUPABASE_LIVE || !doctorId || !date) return;
+      const key = `${doctorId}__${date}`;
+      const existing = state.takenSlotsCache[key];
+      if (!force && existing && Date.now() - existing.ts < 15000) return;
+      try {
+        const { data, error } = await sb.rpc('get_taken_slots', {
+          p_doctor_id: doctorId,
+          p_date: date,
+        });
+        if (!error && Array.isArray(data)) {
+          state.takenSlotsCache[key] = { slots: data, ts: Date.now() };
+          renderSlotsOnly('hero');
+          renderSlotsOnly('modal');
+        }
+      } catch (err) {
+        // Silently fall back; Postgres unique index still blocks double-booking
+      }
+    }
+
+    function invalidateSlotCache(doctorId, date) {
+      if (doctorId && date) {
+        delete state.takenSlotsCache[`${doctorId}__${date}`];
+        if (SUPABASE_LIVE) fetchTakenSlots(doctorId, date, true);
+      }
+    }
+
     function isSlotBooked(doctorId, date, slot) {
+      const key = `${doctorId}__${date}`;
+      const remote = state.takenSlotsCache[key];
+      if (remote && Array.isArray(remote.slots) && remote.slots.includes(slot)) return true;
       return state.bookings.some((b) =>
         b.doctorId === doctorId &&
         b.date === date &&
@@ -1644,32 +1675,42 @@
       });
     }
 
-    function syncHeroSlots() {
-      const docId = document.getElementById('hero-doctor').value;
-      const date = document.getElementById('hero-date').value;
-      const feeLabel = document.getElementById('hero-fee-label');
-      updateFeeHint(document.getElementById('hero-doctor'), feeLabel);
-      const compactSlots = TIME_SLOTS.slice(0, 6);
-      if (isSlotBooked(docId, date, state.heroSlot)) {
-        state.heroSlot = compactSlots.find((s) => !isSlotBooked(docId, date, s)) || '';
+    function renderSlotsOnly(target) {
+      if (target === 'hero') {
+        const docId = document.getElementById('hero-doctor').value;
+        const date = document.getElementById('hero-date').value;
+        const feeLabel = document.getElementById('hero-fee-label');
+        updateFeeHint(document.getElementById('hero-doctor'), feeLabel);
+        const compactSlots = TIME_SLOTS.slice(0, 6);
+        if (isSlotBooked(docId, date, state.heroSlot)) {
+          state.heroSlot = compactSlots.find((s) => !isSlotBooked(docId, date, s)) || '';
+        }
+        renderSlots('hero-slots', compactSlots, state.heroSlot, docId, date, (slot) => {
+          state.heroSlot = slot;
+          renderSlotsOnly('hero');
+        });
+      } else {
+        const docId = document.getElementById('m-doctor').value;
+        const date = document.getElementById('m-date').value;
+        updateFeeHint(document.getElementById('m-doctor'), document.getElementById('m-fee-label'));
+        if (isSlotBooked(docId, date, state.modalSlot)) {
+          state.modalSlot = TIME_SLOTS.find((s) => !isSlotBooked(docId, date, s)) || '';
+        }
+        renderSlots('m-slots', TIME_SLOTS, state.modalSlot, docId, date, (slot) => {
+          state.modalSlot = slot;
+          renderSlotsOnly('modal');
+        });
       }
-      renderSlots('hero-slots', compactSlots, state.heroSlot, docId, date, (slot) => {
-        state.heroSlot = slot;
-        syncHeroSlots();
-      });
+    }
+
+    function syncHeroSlots() {
+      renderSlotsOnly('hero');
+      fetchTakenSlots(document.getElementById('hero-doctor').value, document.getElementById('hero-date').value);
     }
 
     function syncModalSlots() {
-      const docId = document.getElementById('m-doctor').value;
-      const date = document.getElementById('m-date').value;
-      updateFeeHint(document.getElementById('m-doctor'), document.getElementById('m-fee-label'));
-      if (isSlotBooked(docId, date, state.modalSlot)) {
-        state.modalSlot = TIME_SLOTS.find((s) => !isSlotBooked(docId, date, s)) || '';
-      }
-      renderSlots('m-slots', TIME_SLOTS, state.modalSlot, docId, date, (slot) => {
-        state.modalSlot = slot;
-        syncModalSlots();
-      });
+      renderSlotsOnly('modal');
+      fetchTakenSlots(document.getElementById('m-doctor').value, document.getElementById('m-date').value);
     }
 
     async function createBooking({ deptId, doctorId, date, slot, visitType, visitCategory, name, age, phone, consent }) {
@@ -1701,6 +1742,7 @@
           });
           if (error) {
             if (error.code === '23505') {
+              invalidateSlotCache(doc.id, date);
               showToast('That slot was just booked. Pick another time.');
             } else {
               showToast(`Booking failed: ${error.message}`);
@@ -1728,6 +1770,7 @@
           state.bookings.unshift(booking);
           state.lastSubmitAt = Date.now();
           saveBookings();
+          invalidateSlotCache(doc.id, date);
           updateNavBadge();
           syncHeroSlots();
           syncModalSlots();
@@ -2559,6 +2602,7 @@
               state.staffBookings = state.staffBookings.filter((item) => !sameBooking(item));
               state.bookings = state.bookings.filter((item) => !sameBooking(item));
               saveBookings();
+              invalidateSlotCache(target.doctorId, target.date);
               logAudit('ERASE_RECORD', `${id} deleted per DPDP request`);
               updateNavBadge();
               syncHeroSlots();
@@ -2610,6 +2654,7 @@
         });
         state.lastIdleReset = Date.now();
         saveBookings();
+        invalidateSlotCache(b.doctorId, b.date);
         logAudit('STATUS_UPDATE', `${id} -> ${nextStatus}`);
         updateNavBadge();
         syncHeroSlots();
