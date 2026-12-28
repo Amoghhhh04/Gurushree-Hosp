@@ -177,6 +177,9 @@
   </header>
 
   <main id="top">
+    <!-- Dedicated Sub-Page View (Department / Doctor routes) -->
+    <div id="subpage-view" class="hidden min-h-[70vh] bg-slate-50/50"></div>
+    <div id="home-view">
     <!-- Mobile-only Quick Jump Pills -->
     <div class="lg:hidden px-4 pt-3 pb-1 flex items-center gap-2 overflow-x-auto no-scrollbar">
       <a href="#departments" class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-100 text-ink text-xs font-medium hover:bg-slate-200 transition-colors">
@@ -525,6 +528,7 @@
         </div>
       </div>
     </section>
+    </div>
   </main>
 
   <!-- Mobile Fixed Bottom Action Dock -->
@@ -783,19 +787,23 @@
           <!-- KPI Row -->
           <div id="reception-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
 
-          <!-- Filters -->
-          <div class="flex flex-col sm:flex-row gap-2.5">
+          <!-- Search Bar & Filters -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
             <div class="relative flex-1">
-              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-              <input type="text" id="rec-search" placeholder="Search token, patient, or phone..." class="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600/30" />
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="rec-search" placeholder="Search by token, patient, phone, doctor, department, or date..." class="w-full h-11 pl-10 pr-9 rounded-xl border border-slate-300 bg-white text-sm text-ink placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600" />
+              <button type="button" id="rec-search-clear" aria-label="Clear search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-ink hover:bg-slate-100">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
             </div>
-            <select id="rec-status-filter" class="h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30">
+            <select id="rec-status-filter" class="h-11 px-3 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30">
               <option value="All">All Statuses</option>
               <option value="Confirmed">Confirmed</option>
               <option value="Checked In">Checked In</option>
               <option value="Completed">Completed</option>
               <option value="Cancelled">Cancelled</option>
             </select>
+            <span id="rec-match-count" class="text-xs font-medium text-slate-500 tabular-nums shrink-0 sm:pl-1"></span>
           </div>
 
           <!-- Table -->
@@ -966,16 +974,96 @@
 
     // ── Verified Data Inventory (Gurushree Hi-Tech Multi Speciality Hospital) ──
     const DEPARTMENTS = [
-      { id: 'gynaecology', name: 'Gynaecology & Maternity', short: 'Maternity', icon: 'baby', note: 'Prenatal, high-risk pregnancy & delivery care' },
-      { id: 'general-medicine', name: 'General Medicine', short: 'Medicine', icon: 'stethoscope', note: 'Fevers, diabetes, hypertension & chronic care' },
-      { id: 'paediatrics', name: 'Paediatrics & Child Care', short: 'Paediatrics', icon: 'heart-pulse', note: 'Newborn, infant & adolescent healthcare' },
-      { id: 'orthopaedics', name: 'Orthopaedics & Trauma', short: 'Ortho', icon: 'bone', note: 'Fractures, joint pain & sports injuries' },
-      { id: 'ent', name: 'ENT Care', short: 'ENT', icon: 'ear', note: 'Ear, nose, throat & hearing evaluations' },
-      { id: 'dermatology', name: 'Dermatology', short: 'Skin Care', icon: 'sparkles', note: 'Skin, hair, allergy & cosmetology care' },
-      { id: 'dentistry', name: 'Dentistry', short: 'Dental', icon: 'smile', note: 'Preventive, paediatric & root canal dentistry' },
-      { id: 'critical-care', name: 'Critical Care & ICU', short: 'ICU 24×7', icon: 'activity', note: '24×7 emergency, trauma & intensivist unit' },
-      { id: 'surgery', name: 'General Surgery', short: 'Surgery', icon: 'scissors', note: 'General & laparoscopic surgical care' },
-      { id: 'diagnostics', name: 'Diagnostics & Preventive', short: 'Diagnostics', icon: 'scan-line', note: 'Preventive health checks, lab & imaging' },
+      {
+        id: 'gynaecology',
+        name: 'Gynaecology & Maternity',
+        short: 'Maternity',
+        icon: 'baby',
+        note: 'Prenatal, high-risk pregnancy & delivery care',
+        overview: 'Comprehensive women’s healthcare spanning routine prenatal consultations, high-risk pregnancy monitoring, normal and caesarean deliveries, and postnatal guidance in a supportive family-friendly setting.',
+        services: ['Antenatal & Prenatal Check-ups', 'High-Risk Pregnancy Care', 'Normal & Caesarean Delivery Support', 'Postnatal Recovery & Lactation Guidance', 'Women’s Wellness & Gynaecological OPD'],
+      },
+      {
+        id: 'general-medicine',
+        name: 'General Medicine',
+        short: 'Medicine',
+        icon: 'stethoscope',
+        note: 'Fevers, diabetes, hypertension & chronic care',
+        overview: 'First-line internal medicine and ongoing management for acute infections, viral fevers, diabetes, hypertension, thyroid conditions, and preventive adult health reviews.',
+        services: ['Acute & Viral Fever Evaluation', 'Diabetes & Blood Pressure Management', 'Preventive Adult Health Reviews', 'Thyroid & Lifestyle Disorder Care', 'Pre-Operative Medical Clearance'],
+      },
+      {
+        id: 'paediatrics',
+        name: 'Paediatrics & Child Care',
+        short: 'Paediatrics',
+        icon: 'heart-pulse',
+        note: 'Newborn, infant & adolescent healthcare',
+        overview: 'Dedicated medical care for newborns, infants, children, and adolescents — covering growth monitoring, childhood illnesses, nutritional guidance, and routine paediatric consultations.',
+        services: ['Newborn & Infant Wellness Visits', 'Childhood Illness & Fever OPD', 'Growth & Developmental Tracking', 'Preventive Paediatric Guidance', 'Parent Counselling & Follow-ups'],
+      },
+      {
+        id: 'orthopaedics',
+        name: 'Orthopaedics & Trauma',
+        short: 'Ortho',
+        icon: 'bone',
+        note: 'Fractures, joint pain & sports injuries',
+        overview: 'Musculoskeletal evaluation, fracture stabilization, joint pain care, and rehabilitation support aimed at restoring comfortable mobility after injury or chronic wear.',
+        services: ['Fracture & Trauma Stabilization', 'Back, Knee & Joint Pain Evaluation', 'Sports Injury Consultations', 'Physiotherapy & Mobility Rehab', 'Post-Injury Follow-up Care'],
+      },
+      {
+        id: 'ent',
+        name: 'ENT Care',
+        short: 'ENT',
+        icon: 'ear',
+        note: 'Ear, nose, throat & hearing evaluations',
+        overview: 'Evaluation and medical treatment for common and chronic ear, nose, sinus, throat, and hearing conditions for both adults and children.',
+        services: ['Hearing Tests (PTA) & Aid Guidance', 'Sinusitis & Allergy Evaluation', 'Ear Infections & Balance Issues', 'Throat & Voice Consultations', 'Minor ENT Procedures'],
+      },
+      {
+        id: 'dermatology',
+        name: 'Dermatology',
+        short: 'Skin Care',
+        icon: 'sparkles',
+        note: 'Skin, hair, allergy & cosmetology care',
+        overview: 'Evidence-based dermatological care for everyday skin conditions, allergic reactions, hair concerns, and clinical skin health consultations.',
+        services: ['Skin Disease & Rash Evaluation', 'Allergy Consultation & Assessment', 'Hair & Scalp Health Care', 'Pigmentation & Acne Management', 'Clinical Cosmetology Guidance'],
+      },
+      {
+        id: 'dentistry',
+        name: 'Dentistry',
+        short: 'Dental',
+        icon: 'smile',
+        note: 'Preventive, paediatric & root canal dentistry',
+        overview: 'General, restorative, and paediatric dental care focused on preventive oral hygiene, painless root canal therapy, gum health, and comfortable care for children.',
+        services: ['Root Canal Treatment (RCT)', 'Paediatric & Preventive Dentistry', 'Bleeding Gums & Scaling Care', 'Restorations & Dental Check-ups', 'Oral & Maxillofacial Consults'],
+      },
+      {
+        id: 'critical-care',
+        name: 'Critical Care & ICU',
+        short: 'ICU 24×7',
+        icon: 'activity',
+        note: '24×7 emergency, trauma & intensivist unit',
+        overview: 'Round-the-clock emergency triage, ambulance access, anaesthesiology support, and intensivist-led critical care designed for rapid stabilization and continuous monitoring.',
+        services: ['24×7 Emergency & Casualty Triage', '24×7 Ambulance Coordination', 'Intensivist-Supervised ICU Care', 'Pain & Sedation Management', 'Pre-Anaesthetic Evaluations'],
+      },
+      {
+        id: 'surgery',
+        name: 'General Surgery',
+        short: 'Surgery',
+        icon: 'scissors',
+        note: 'General & laparoscopic surgical care',
+        overview: 'Planned and emergency surgical consultations including minimally invasive laparoscopic procedures, post-operative monitoring, and structured follow-up care.',
+        services: ['Laparoscopic & Minimally Invasive Surgery', 'General Surgical Consultations', 'Emergency & Trauma Surgery Support', 'Pre- & Post-Operative Pain Management', 'Wound & Recovery Follow-ups'],
+      },
+      {
+        id: 'diagnostics',
+        name: 'Diagnostics & Preventive',
+        short: 'Diagnostics',
+        icon: 'scan-line',
+        note: 'Preventive health checks, lab & imaging',
+        overview: 'Diagnostics form the cornerstone of Gurushree’s preventive health check-up programs — enabling timely screening, clear hard-copy reports, and proactive wellness planning.',
+        services: ['Preventive Health Check-up Packages', 'Routine Blood & Clinical Lab Tests', 'Diagnostic Imaging & Evaluations', 'Pre-Employment & Annual Screenings', 'Hard-Copy Report Collection'],
+      },
     ];
 
     const DOCTORS = [
@@ -989,6 +1077,8 @@
         fee: null,
         languages: 'English · Kannada',
         initials: 'SG',
+        about: 'Founder and Managing Director of Gurushree Hi-Tech Multi Speciality Hospital, bringing over 25 years of medical expertise in anaesthesiology, pain management, and hospital leadership. Under his guidance, Gurushree emphasizes accessible multi-speciality care combined with preventive diagnostics for families across Vijayanagar, Chandra Layout, and Nagarbhavi.',
+        focus: ['Anaesthesiology & Sedation', 'Pre-Operative Check-ups', 'Post-Operative Pain Management', 'Preventive Health Programs'],
       },
       {
         id: 'dr-vijayalakshmi',
@@ -1000,6 +1090,8 @@
         fee: null,
         languages: 'English · Kannada',
         initials: 'VC',
+        about: 'Widely appreciated by patient families at Gurushree for her calm, approachable, and thorough care across routine and high-risk pregnancies. Patients consistently note her clear explanations, attentive follow-ups, and reassuring guidance from first consultation through delivery.',
+        focus: ['High-Risk Pregnancy Care', 'Prenatal & Antenatal OPD', 'Normal & Caesarean Delivery', 'Women’s Health Consultations'],
       },
       {
         id: 'dr-arathi',
@@ -1011,6 +1103,8 @@
         fee: 650,
         languages: 'English · Hindi · Kannada',
         initials: 'AP',
+        about: 'Senior dermatologist with 28 years of clinical experience diagnosing and managing acute and chronic skin, hair, and allergy conditions. Known for practical, clear treatment plans tailored to everyday skin health across all age groups.',
+        focus: ['Skin & Rash Conditions', 'Allergy Evaluation', 'Hair & Scalp Health', 'Preventive Skin Care'],
       },
       {
         id: 'dr-niroop',
@@ -1022,6 +1116,8 @@
         fee: 610,
         languages: 'English · Hindi · Kannada',
         initials: 'NK',
+        about: 'General physician with 22 years of experience managing common acute illnesses, fevers, and long-term adult conditions including diabetes and hypertension. Consultations focus on accurate diagnostics, conservative medication, and structured follow-ups.',
+        focus: ['Viral & Acute Fevers', 'Diabetes Management', 'Hypertension & Adult Care', 'Preventive Reviews'],
       },
       {
         id: 'dr-manjunath',
@@ -1033,6 +1129,8 @@
         fee: 710,
         languages: 'English · Hindi · Kannada',
         initials: 'MS',
+        about: 'Experienced dental surgeon with 29 years of practice in general, restorative, and preventive dentistry. Helps patients maintain long-term oral health with careful evaluations and clear procedural explanations.',
+        focus: ['General Dentistry', 'Root Canal Consults', 'Gum & Hygiene Care', 'Restorative Treatments'],
       },
       {
         id: 'dr-archana',
@@ -1044,6 +1142,8 @@
         fee: 530,
         languages: 'English · Hindi · Kannada',
         initials: 'AB',
+        about: 'Specialist in paedodontics and preventive dentistry with 13 years of experience creating comfortable, low-stress dental visits for children and families. Focuses on early cavity prevention, oral habit guidance, and gentle treatment.',
+        focus: ['Paediatric Dental Care', 'Preventive Sealants & Hygiene', 'Tooth Decay Management', 'Family Oral Health'],
       },
       {
         id: 'dr-lakshmish',
@@ -1055,6 +1155,8 @@
         fee: null,
         languages: 'English · Kannada',
         initials: 'DL',
+        about: 'Intensivist specialist supporting Gurushree’s 24×7 emergency, trauma, and ICU operations. Works alongside nursing and emergency teams to coordinate rapid stabilization, monitoring, and family updates during critical care admissions.',
+        focus: ['ICU Stabilization', 'Emergency Triage Support', 'Critical Monitoring', 'Post-Trauma Care'],
       },
       {
         id: 'dr-marcy',
@@ -1066,6 +1168,8 @@
         fee: 360,
         languages: 'English · Hindi · Kannada',
         initials: 'MT',
+        about: 'Supports mobility assessment, recovery planning, and rehabilitation consultations for patients recovering from musculoskeletal pain, fractures, or post-surgical stiffness.',
+        focus: ['Mobility Recovery', 'Pain Management Support', 'Post-Injury Rehab', 'Joint & Posture Care'],
       },
     ];
 
@@ -1348,9 +1452,12 @@
     function renderDepartments() {
       const grid = document.getElementById('departments-grid');
       grid.innerHTML = DEPARTMENTS.map((dept) => `
-        <button type="button" data-select-dept="${dept.id}" class="text-left group p-4 rounded-2xl bg-white border border-slate-200 hover:border-teal-600/60 hover:shadow-md transition-all flex flex-col justify-between min-h-[118px]">
-          <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 group-hover:bg-teal-600 group-hover:text-white flex items-center justify-center transition-colors">
-            <i data-lucide="${dept.icon}" class="w-4 h-4"></i>
+        <button type="button" data-view-dept="${dept.id}" class="text-left group p-4 rounded-2xl bg-white border border-slate-200 hover:border-teal-600/60 hover:shadow-md transition-all flex flex-col justify-between min-h-[124px]">
+          <div class="flex items-center justify-between gap-2">
+            <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 group-hover:bg-teal-600 group-hover:text-white flex items-center justify-center transition-colors">
+              <i data-lucide="${dept.icon}" class="w-4 h-4"></i>
+            </div>
+            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-slate-300 group-hover:text-teal-600 transition-colors"></i>
           </div>
           <div class="mt-3">
             <div class="font-semibold text-[13px] sm:text-sm text-ink leading-snug tracking-tight">${escapeHtml(dept.name)}</div>
@@ -1401,13 +1508,13 @@
       }
       empty.classList.add('hidden');
       grid.innerHTML = filtered.map((doc) => `
-        <article class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-4 hover:border-slate-300 transition-colors">
-          <div class="flex items-center gap-3.5 min-w-0">
-            <div class="w-12 h-12 rounded-xl bg-slate-100 text-ink font-bold text-sm flex items-center justify-center shrink-0 border border-slate-200/80">
+        <article class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-4 hover:border-teal-600/40 hover:shadow-sm transition-all">
+          <button type="button" data-view-doctor="${doc.id}" class="flex items-center gap-3.5 min-w-0 text-left flex-1 group">
+            <div class="w-12 h-12 rounded-xl bg-slate-100 group-hover:bg-teal-50 group-hover:text-teal-700 text-ink font-bold text-sm flex items-center justify-center shrink-0 border border-slate-200/80 transition-colors">
               ${escapeHtml(doc.initials)}
             </div>
             <div class="min-w-0">
-              <h3 class="font-semibold text-sm sm:text-[15px] text-ink tracking-tight truncate">${escapeHtml(doc.name)}</h3>
+              <h3 class="font-semibold text-sm sm:text-[15px] text-ink group-hover:text-teal-700 tracking-tight truncate transition-colors">${escapeHtml(doc.name)}</h3>
               <p class="text-xs font-medium text-teal-700 truncate">${escapeHtml(doc.deptLabel)}</p>
               <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-500 mt-1 tabular-nums">
                 <span>${escapeHtml(doc.qualifications)}</span>
@@ -1416,12 +1523,18 @@
                 ${doc.fee ? `<span class="text-slate-300">·</span><span class="text-ink font-medium">~₹${doc.fee}</span>` : ''}
               </div>
             </div>
-          </div>
-          <button type="button" data-book-doctor="${doc.id}" class="shrink-0 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-ink hover:text-white text-ink text-xs font-semibold transition-colors">
-            Book
           </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-view-doctor="${doc.id}" class="hidden sm:inline-flex px-2.5 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-xs font-medium transition-colors">
+              Profile
+            </button>
+            <button type="button" data-book-doctor="${doc.id}" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-ink hover:text-white text-ink text-xs font-semibold transition-colors">
+              Book
+            </button>
+          </div>
         </article>
       `).join('');
+      if (window.lucide) lucide.createIcons();
     }
 
     function renderGallery() {
@@ -1751,13 +1864,27 @@
         </div>
       `).join('');
 
-      const q = document.getElementById('rec-search').value.trim().toLowerCase();
+      const searchInput = document.getElementById('rec-search');
+      const clearBtn = document.getElementById('rec-search-clear');
+      const matchEl = document.getElementById('rec-match-count');
+      const q = searchInput.value.trim().toLowerCase();
+      if (clearBtn) clearBtn.classList.toggle('hidden', !q);
       const statusFilter = document.getElementById('rec-status-filter').value;
       const filtered = recList.filter((b) => {
         const sOk = statusFilter === 'All' || b.status === statusFilter;
-        const qOk = !q || b.id.toLowerCase().includes(q) || b.name.toLowerCase().includes(q) || b.phone.toLowerCase().includes(q);
+        const qOk = !q ||
+          String(b.id || '').toLowerCase().includes(q) ||
+          String(b.name || '').toLowerCase().includes(q) ||
+          String(b.phone || '').toLowerCase().includes(q) ||
+          String(b.doctorName || '').toLowerCase().includes(q) ||
+          String(b.deptName || '').toLowerCase().includes(q) ||
+          String(b.visitCategory || '').toLowerCase().includes(q) ||
+          String(b.date || '').toLowerCase().includes(q);
         return sOk && qOk;
       });
+      if (matchEl) {
+        matchEl.textContent = q || statusFilter !== 'All' ? `Showing ${filtered.length} of ${recList.length}` : `${recList.length} total`;
+      }
 
       const tbody = document.getElementById('reception-tbody');
       const empty = document.getElementById('reception-empty');
@@ -1869,6 +1996,180 @@
         showToast(`Loaded ${added} sample queue tokens.`);
       } else {
         showToast('Sample queue slots are already loaded.');
+      }
+    }
+
+    // ── Hash Router for Dedicated Department & Doctor Pages ──
+    function navigateHome(scrollTarget) {
+      if (window.location.hash && window.location.hash.startsWith('#/')) {
+        history.pushState('', document.title, window.location.pathname + window.location.search);
+      }
+      document.getElementById('subpage-view').classList.add('hidden');
+      document.getElementById('home-view').classList.remove('hidden');
+      if (scrollTarget) {
+        setTimeout(() => {
+          const el = document.getElementById(scrollTarget);
+          if (el) el.scrollIntoView({ behavior: 'smooth' });
+        }, 40);
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function renderDepartmentPage(deptId) {
+      const dept = DEPARTMENTS.find((d) => d.id === deptId);
+      if (!dept) { navigateHome(); return; }
+      const docs = DOCTORS.filter((d) => d.dept === dept.id);
+      const view = document.getElementById('subpage-view');
+      view.innerHTML = `
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8 lg:py-12 space-y-8">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <button type="button" data-go-home="departments" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-ink transition-colors">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Departments
+            </button>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-100">Gurushree Department</span>
+          </div>
+
+          <section class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-5">
+              <div class="space-y-3 max-w-2xl">
+                <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center">
+                  <i data-lucide="${dept.icon}" class="w-6 h-6"></i>
+                </div>
+                <h1 class="text-2xl sm:text-4xl font-bold tracking-tight text-ink">${escapeHtml(dept.name)}</h1>
+                <p class="text-sm sm:text-base text-slate-600 leading-relaxed">${escapeHtml(dept.overview)}</p>
+              </div>
+              <div class="flex flex-col gap-2 shrink-0 sm:min-w-[200px]">
+                <button type="button" data-select-dept="${dept.id}" class="h-11 px-4 rounded-xl bg-ink hover:bg-slate-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors">
+                  <i data-lucide="calendar-plus" class="w-4 h-4"></i> Book OPD
+                </button>
+                <a href="tel:+918023392641" class="h-11 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-ink text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors">
+                  <i data-lucide="phone" class="w-4 h-4"></i> +91 80 2339 2641
+                </a>
+                ${dept.id === 'critical-care' ? `<button type="button" data-open-modal="emergency-modal" class="h-11 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"><i data-lucide="ambulance" class="w-4 h-4"></i> Emergency 24×7</button>` : ''}
+              </div>
+            </div>
+
+            <div class="pt-6 border-t border-slate-100">
+              <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3">Key Care Areas</h2>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                ${dept.services.map((s) => `
+                  <div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs sm:text-sm font-medium text-ink">
+                    <i data-lucide="check-circle-2" class="w-4 h-4 text-teal-600 shrink-0"></i>
+                    <span>${escapeHtml(s)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </section>
+
+          <section class="space-y-4">
+            <h2 class="text-lg sm:text-xl font-bold tracking-tight text-ink">Specialists in ${escapeHtml(dept.short)}</h2>
+            ${docs.length ? `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                ${docs.map((doc) => `
+                  <article class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-4 hover:border-teal-600/40 transition-colors">
+                    <button type="button" data-view-doctor="${doc.id}" class="flex items-center gap-3.5 min-w-0 text-left flex-1 group">
+                      <div class="w-12 h-12 rounded-xl bg-slate-100 text-ink font-bold text-sm flex items-center justify-center shrink-0">${escapeHtml(doc.initials)}</div>
+                      <div class="min-w-0">
+                        <h3 class="font-semibold text-sm text-ink group-hover:text-teal-700 truncate">${escapeHtml(doc.name)}</h3>
+                        <p class="text-xs text-slate-500 truncate">${escapeHtml(doc.qualifications)} · ${escapeHtml(doc.experience)}</p>
+                      </div>
+                    </button>
+                    <button type="button" data-book-doctor="${doc.id}" class="shrink-0 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-ink hover:text-white text-ink text-xs font-semibold transition-colors">Book</button>
+                  </article>
+                `).join('')}
+              </div>
+            ` : `
+              <div class="rounded-2xl border border-slate-200 bg-white p-5 flex flex-wrap items-center justify-between gap-3">
+                <p class="text-sm text-slate-600">Specialist OPD timings for ${escapeHtml(dept.name)} are confirmed at the front desk.</p>
+                <a href="tel:+918023392641" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-ink hover:text-white text-ink text-xs font-semibold transition-colors">Call Reception</a>
+              </div>
+            `}
+          </section>
+        </div>
+      `;
+      document.getElementById('home-view').classList.add('hidden');
+      view.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderDoctorPage(doctorId) {
+      const doc = DOCTORS.find((d) => d.id === doctorId);
+      if (!doc) { navigateHome(); return; }
+      const dept = DEPARTMENTS.find((d) => d.id === doc.dept);
+      const view = document.getElementById('subpage-view');
+      view.innerHTML = `
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8 lg:py-12 space-y-6">
+          <div class="flex flex-wrap items-center gap-3 text-sm">
+            <button type="button" data-go-home="specialists" class="inline-flex items-center gap-1.5 font-medium text-slate-600 hover:text-ink transition-colors">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Specialists
+            </button>
+            ${dept ? `<span class="text-slate-300">/</span><button type="button" data-view-dept="${dept.id}" class="font-medium text-teal-700 hover:underline">${escapeHtml(dept.name)}</button>` : ''}
+          </div>
+
+          <section class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-6 border-b border-slate-100">
+              <div class="flex items-center gap-4">
+                <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-ink text-white font-bold text-xl sm:text-2xl flex items-center justify-center shrink-0">
+                  ${escapeHtml(doc.initials)}
+                </div>
+                <div>
+                  <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-ink">${escapeHtml(doc.name)}</h1>
+                  <p class="text-sm font-semibold text-teal-700 mt-0.5">${escapeHtml(doc.deptLabel)}</p>
+                  <p class="text-xs sm:text-sm text-slate-500 mt-1">${escapeHtml(doc.qualifications)} · ${escapeHtml(doc.experience)}</p>
+                </div>
+              </div>
+              <button type="button" data-book-doctor="${doc.id}" class="h-11 px-5 rounded-xl bg-ink hover:bg-slate-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shrink-0 transition-colors">
+                <i data-lucide="calendar-plus" class="w-4 h-4"></i> Book Appointment
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5">
+                <div class="text-[11px] text-slate-500">Languages</div>
+                <div class="font-semibold text-ink mt-0.5">${escapeHtml(doc.languages)}</div>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5">
+                <div class="text-[11px] text-slate-500">Indicative Consult Fee</div>
+                <div class="font-semibold text-ink tabular-nums mt-0.5">${doc.fee ? `~₹${doc.fee} (pay at desk)` : 'Confirmed at desk'}</div>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 col-span-2 sm:col-span-1">
+                <div class="text-[11px] text-slate-500">Location</div>
+                <div class="font-semibold text-ink mt-0.5">Chandra Layout Campus</div>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">About</h2>
+              <p class="text-sm sm:text-base text-slate-700 leading-relaxed">${escapeHtml(doc.about)}</p>
+            </div>
+
+            <div class="space-y-2.5">
+              <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">Areas of Focus</h2>
+              <div class="flex flex-wrap gap-2">
+                ${doc.focus.map((f) => `<span class="px-3 py-1.5 rounded-full bg-teal-50 border border-teal-100 text-teal-800 text-xs font-semibold">${escapeHtml(f)}</span>`).join('')}
+              </div>
+            </div>
+          </section>
+        </div>
+      `;
+      document.getElementById('home-view').classList.add('hidden');
+      view.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function handleHashRoute() {
+      const h = window.location.hash || '';
+      if (h.startsWith('#/department/')) {
+        renderDepartmentPage(h.replace('#/department/', ''));
+      } else if (h.startsWith('#/doctor/')) {
+        renderDoctorPage(h.replace('#/doctor/', ''));
+      } else {
+        document.getElementById('subpage-view').classList.add('hidden');
+        document.getElementById('home-view').classList.remove('hidden');
       }
     }
 
@@ -2167,6 +2468,28 @@
           openBookingWithPreset('gynaecology', 'dr-vijayalakshmi');
           return;
         }
+        const viewDeptBtn = e.target.closest('[data-view-dept]');
+        if (viewDeptBtn) {
+          window.location.hash = '#/department/' + viewDeptBtn.getAttribute('data-view-dept');
+          return;
+        }
+        const viewDocBtn = e.target.closest('[data-view-doctor]');
+        if (viewDocBtn) {
+          window.location.hash = '#/doctor/' + viewDocBtn.getAttribute('data-view-doctor');
+          return;
+        }
+        const goHomeBtn = e.target.closest('[data-go-home]');
+        if (goHomeBtn) {
+          navigateHome(goHomeBtn.getAttribute('data-go-home'));
+          return;
+        }
+        const navAnchor = e.target.closest('header a[href^="#"], #mobile-menu a[href^="#"]');
+        if (navAnchor && document.getElementById('home-view').classList.contains('hidden')) {
+          e.preventDefault();
+          const target = navAnchor.getAttribute('href').replace('#', '');
+          navigateHome(target === 'top' ? '' : target);
+          return;
+        }
         const deptBtn = e.target.closest('[data-select-dept]');
         if (deptBtn) {
           const deptId = deptBtn.getAttribute('data-select-dept');
@@ -2227,10 +2550,20 @@
                 showToast('Delete failed. Check staff permissions.');
                 return;
               }
-              state.staffBookings = state.staffBookings.filter((item) => item.id !== id);
-              state.bookings = state.bookings.filter((item) => item.id !== id);
+              const sameBooking = (item) =>
+                item.id === id ||
+                (item.doctorId === target.doctorId &&
+                 item.date === target.date &&
+                 item.slot === target.slot &&
+                 item.phone === target.phone);
+              state.staffBookings = state.staffBookings.filter((item) => !sameBooking(item));
+              state.bookings = state.bookings.filter((item) => !sameBooking(item));
+              saveBookings();
               logAudit('ERASE_RECORD', `${id} deleted per DPDP request`);
               updateNavBadge();
+              syncHeroSlots();
+              syncModalSlots();
+              renderMyBookings();
               renderReceptionDesk();
               showToast(`Record ${id} permanently erased.`);
             });
@@ -2270,12 +2603,18 @@
           }
         }
         b.status = nextStatus;
+        state.bookings.forEach((item) => {
+          if (item.id === id || (item.doctorId === b.doctorId && item.date === b.date && item.slot === b.slot && item.phone === b.phone)) {
+            item.status = nextStatus;
+          }
+        });
         state.lastIdleReset = Date.now();
         saveBookings();
         logAudit('STATUS_UPDATE', `${id} -> ${nextStatus}`);
         updateNavBadge();
         syncHeroSlots();
         syncModalSlots();
+        renderMyBookings();
         renderReceptionDesk();
         showToast(`${id} updated to ${nextStatus}.`);
       });
@@ -2316,6 +2655,7 @@
         renderInsurers();
       });
       document.getElementById('rec-search').addEventListener('input', renderReceptionDesk);
+      document.getElementById('rec-search-clear').addEventListener('click', () => { document.getElementById('rec-search').value = ''; renderReceptionDesk(); document.getElementById('rec-search').focus(); });
       document.getElementById('rec-status-filter').addEventListener('change', renderReceptionDesk);
 
       // Action buttons
@@ -2336,7 +2676,8 @@
       });
     }
 
-    document.addEventListener('DOMContentLoaded', init);
+    window.addEventListener('hashchange', handleHashRoute);
+    document.addEventListener('DOMContentLoaded', () => { init(); handleHashRoute(); });
   </script>
 </body>
 </html>
